@@ -45,12 +45,12 @@ Regenerate it with `project-sentinel report . --open`, or write it to a file wit
 
 ### Try it, four ways, none of them a mockup
 
-**1. In your browser, right now** — <https://sentinel-nt.netlify.app/> (GitHub Pages mirror: <https://ntooxx.github.io/Sentinel/>)
+**1. In your browser, right now** — <https://sentinel-nt.netlify.app/> (or open [`dist/sentinel-app.html`](dist/sentinel-app.html) locally via `file://`)
 
 Paste `owner/repo` and it reads the repository through GitHub's API, or drop a
-folder or a `.zip` on the page. Either way the scan runs inside your tab: Python
-is downloaded once as WebAssembly (Pyodide) and executes the real `scan_project`.
-No server, no clone, no upload.
+folder or a `.zip` on the page. Either way the scan runs inside your tab powered
+by a **48 KB MoonBit WebAssembly** engine (`1–2 ms` cold boot, zero Pyodide,
+no server, no clone, no upload). Full details: [`docs/MOONBIT_ACCELERATION.md`](docs/MOONBIT_ACCELERATION.md).
 
 **2. Local web demo — can also clone a repository URL**
 
@@ -209,19 +209,17 @@ The overall result is a coarse **quality band** — `maintained`, `adequate`, `w
 
 ## Performance
 
-Measured on Windows 11, Python 3.11, warm OS cache, FastAPI source + tests:
+Measured on Windows 11, Python 3.12, with the optional **MoonBit native accelerator** (`moonbit/cli`) and optimized `os.scandir` discovery (automatic fallback to pure Python when absent):
 
-| Workload | Measured |
-|---|---:|
-| Cold scan (963 text files, 184 skipped binaries) | ~1.9 s |
-| Warm scan, no changes | ~0.3 s |
-| Report from SQLite | ~0.15 s |
-| Index for that tree | ~4 MB |
-| Synthetic 10k cold / warm | ~5.3 s / ~0.8 s |
-| Synthetic 25k cold / warm | ~13.3 s / ~1.9 s |
-| Index for 25k files | ~45 MB |
+| Workload | Pure Python | MoonBit Native | Speedup |
+|---|---:|---:|---:|
+| Synthetic 10,007 files — Cold (`wall` / `scan`) | `7.60 s` / `7.37 s` | **`1.44 s` / `1.24 s`** | **5.27×** |
+| Synthetic 25,007 files — Cold (`wall` / `scan`) | `16.20 s` / `15.95 s` | **`3.50 s` / `3.24 s`** | **4.63×** |
+| Synthetic 25,007 files — Warm (incremental) | — | **`1.37 s`** (`1.13 s` scan) | — |
+| Report from SQLite (25k index) | — | **`0.12 s`** | — |
+| Browser WASM (`torvalds/linux`, 7,662 files, 920k lines) | ~20+ MB Pyodide | **`48 KB` WASM, `1 ms` boot, `804 ms` scan** | **>400× smaller** |
 
-These are local measurements, not promises. The release budgets are in [`sentinel_2.md`](sentinel_2.md).
+Full profiling breakdown, architecture, and screenshots are in [`docs/MOONBIT_ACCELERATION.md`](docs/MOONBIT_ACCELERATION.md).
 
 Budgets and failure handling are documented in [`sentinel_2.md`](sentinel_2.md). The benchmark harness is in [`tools/benchmark.py`](tools/benchmark.py):
 
@@ -257,6 +255,7 @@ The tests exercise the real CLI and the `sentinel2` package. The retired 1.x cod
 
 | Document | Covers |
 |---|---|
+| [`docs/MOONBIT_ACCELERATION.md`](docs/MOONBIT_ACCELERATION.md) | MoonBit native & WASM architecture, profiling, and verified benchmarks |
 | [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) | scan/report/watch, formats, CI usage |
 | [`docs/DEMO.md`](docs/DEMO.md) | the web demo: usage, speed, and deploying it |
 | [`docs/API.md`](docs/API.md) | Python helpers and JSON report contract |

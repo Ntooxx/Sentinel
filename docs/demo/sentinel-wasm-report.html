@@ -1,0 +1,316 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Sentinel 2.0 Report — Ntooxx/Sentinel</title><style>:root{--bg:#07070a;--panel:#111118;--panel2:#171722;--ink:#f4f1e9;--muted:#a5a2aa;--line:rgba(244,241,233,.10);--orange:#ff8a4c;--pink:#ff5d8f;--mint:#6fe6b5;--gold:#f4c95d;--violet:#8f74ff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 85% -10%,rgba(143,116,255,.10),transparent 60%),var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5}.wrap{max-width:1080px;margin:0 auto;padding:36px 24px 64px}.hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding:26px 28px;background:var(--panel);border:1px solid var(--line);border-radius:18px}.hero h1{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}.meta{color:var(--muted);font-size:13px}.score-box{display:flex;align-items:center;gap:16px}.score-num{font-size:48px;font-weight:700;line-height:1;color:#f4c95d}.score-sub{font-size:13px;color:var(--muted)}.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:8px 14px;border-radius:999px;font-size:12px;cursor:pointer}.btn:hover{border-color:var(--orange)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:22px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.card h3{margin:0;font-size:13px;color:var(--muted);font-weight:500}.badge{font-family:ui-monospace,monospace;font-size:12px;padding:2px 8px;border:1px solid;border-radius:999px}.big{font-size:30px;font-weight:700}.dim-100{font-size:14px;color:var(--muted);font-weight:400;margin-left:3px}.bar{height:6px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden;margin-top:10px}.bar-fill{height:100%;border-radius:999px}.sec{margin-top:28px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px}.sec h2{margin:0 0 14px;font-size:16px;letter-spacing:-.01em}.lbar{display:flex;height:10px;border-radius:999px;overflow:hidden;gap:2px;margin-bottom:12px}.lleg{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted)}.leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}.leg b{color:var(--ink)}.act{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.act:first-of-type{border-top:0}.act-rank{font-family:ui-monospace,monospace;color:var(--orange);font-weight:700;min-width:26px}.act-title{font-size:14px;font-weight:500}.act-loc{font-size:12px;color:var(--muted);margin-top:3px}.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.fbtn{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:6px 12px;border-radius:999px;font-size:12px;cursor:pointer}.fbtn.active{color:var(--ink);border-color:var(--orange);background:rgba(255,138,76,.12)}.fsearch{margin-left:auto;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:7px 12px;border-radius:999px;font-size:12px;min-width:200px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}th{color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.08em}code{font-family:ui-monospace,monospace;color:var(--mint);font-size:12px}.pill{display:inline-block;font-family:ui-monospace,monospace;font-size:10.5px;text-transform:uppercase;padding:2px 8px;border-radius:999px;font-weight:600}.sev-high{background:rgba(255,93,143,.16);color:var(--pink)}.sev-med{background:rgba(244,201,93,.15);color:var(--gold)}.sev-low{background:rgba(111,230,181,.12);color:var(--mint)}</style></head><body><div class='wrap'><div class='hero'><div><h1>Ntooxx/Sentinel</h1><div class='meta'>22 finding(s); overall 67/100 (adequate). &middot; 57 files &middot; 12,345 lines &middot; Engine: <b>MoonBit WASM</b></div><div class='toolbar'><button class='btn' id='dlJson'>Download JSON</button><button class='btn' id='cpMd'>Copy Markdown</button></div></div><div class='score-box'><div class='score-num'>67</div><div class='score-sub'><b style='color:var(--ink);font-size:18px'>C+</b><br>adequate &middot; high confidence</div></div></div><div class='grid'><div class='card'><div class='card-top'><h3>Security</h3><span class='badge' style='color:#ff5d8f;border-color:#ff5d8f44'>F</span></div><div class='big'>20<span class='dim-100'>/100</span></div><div class='bar'><div class='bar-fill' style='width:20%;background:#ff5d8f'></div></div></div><div class='card'><div class='card-top'><h3>Maintainability</h3><span class='badge' style='color:#f4c95d;border-color:#f4c95d44'>B</span></div><div class='big'>76<span class='dim-100'>/100</span></div><div class='bar'><div class='bar-fill' style='width:76%;background:#f4c95d'></div></div></div><div class='card'><div class='card-top'><h3>Tests &amp; CI</h3><span class='badge' style='color:#6fe6b5;border-color:#6fe6b544'>A+</span></div><div class='big'>95<span class='dim-100'>/100</span></div><div class='bar'><div class='bar-fill' style='width:95%;background:#6fe6b5'></div></div></div><div class='card'><div class='card-top'><h3>Documentation</h3><span class='badge' style='color:#6fe6b5;border-color:#6fe6b544'>A+</span></div><div class='big'>100<span class='dim-100'>/100</span></div><div class='bar'><div class='bar-fill' style='width:100%;background:#6fe6b5'></div></div></div></div><div class='sec'><h2>Language Breakdown</h2><div class='lbar'><div title='python (76%)' style='width:76%;background:#ff8a4c'></div><div title='moonbit (22%)' style='width:22%;background:#8f74ff'></div><div title='c (0%)' style='width:2%;background:#6fe6b5'></div></div><div class='lleg'><span class='leg'><i style='background:#ff8a4c'></i><b>python</b> 76% (21 files, 7,047 lines)</span><span class='leg'><i style='background:#8f74ff'></i><b>moonbit</b> 22% (9 files, 2,114 lines)</span><span class='leg'><i style='background:#6fe6b5'></i><b>c</b> 0% (1 files, 58 lines)</span></div></div><div class='sec'><h2>Top 5 Fix First</h2><div class='act'><span class='act-rank'>#1</span><div class='act-body'><div class='act-title'><span class='pill sev-high'>high</span> Possible private key block</div><div class='act-loc'><code>src/sentinel2/utils.py:98</code> &middot; security &middot; <span>----...----</span></div></div></div><div class='act'><span class='act-rank'>#2</span><div class='act-body'><div class='act-title'><span class='pill sev-high'>high</span> Possible private key block</div><div class='act-loc'><code>moonbit/core/patterns.mbt:369</code> &middot; security &middot; <span>----...----</span></div></div></div><div class='act'><span class='act-rank'>#3</span><div class='act-body'><div class='act-title'><span class='pill sev-high'>high</span> Possible private key block</div><div class='act-loc'><code>moonbit/core/patterns.mbt:371</code> &middot; security &middot; <span>----...----</span></div></div></div><div class='act'><span class='act-rank'>#4</span><div class='act-body'><div class='act-title'><span class='pill sev-high'>high</span> Oversized source file (1165 lines)</div><div class='act-loc'><code>src/sentinel2/findings.py:1</code> &middot; maintainability &middot; <span>1165 lines</span></div></div></div><div class='act'><span class='act-rank'>#5</span><div class='act-body'><div class='act-title'><span class='pill sev-med'>medium</span> debug mode enabled</div><div class='act-loc'><code>moonbit/core/patterns.mbt:267</code> &middot; security &middot; <span>debug mode enabled</span></div></div></div></div><div class='sec'><h2>Findings (<span id='fCount'>22</span>)</h2><div class='filters'><button class='fbtn active' data-f='all'>All</button><button class='fbtn' data-f='high'>High</button><button class='fbtn' data-f='medium'>Medium</button><button class='fbtn' data-f='low'>Low</button><input class='fsearch' id='fSearch' placeholder='Filter by file or title...'></div><table id='fTable'><thead><tr><th>Severity</th><th>Dimension</th><th>Finding</th><th>Location</th><th>Evidence</th></tr></thead><tbody><tr data-sev='high' data-dim='security'><td><span class='pill sev-high'>high</span></td><td>security</td><td>Possible private key block</td><td><code>src/sentinel2/utils.py:98</code></td><td><code>----...----</code></td></tr><tr data-sev='high' data-dim='security'><td><span class='pill sev-high'>high</span></td><td>security</td><td>Possible private key block</td><td><code>moonbit/core/patterns.mbt:369</code></td><td><code>----...----</code></td></tr><tr data-sev='high' data-dim='security'><td><span class='pill sev-high'>high</span></td><td>security</td><td>Possible private key block</td><td><code>moonbit/core/patterns.mbt:371</code></td><td><code>----...----</code></td></tr><tr data-sev='high' data-dim='maintainability'><td><span class='pill sev-high'>high</span></td><td>maintainability</td><td>Oversized source file (1165 lines)</td><td><code>src/sentinel2/findings.py:1</code></td><td><code>1165 lines</code></td></tr><tr data-sev='medium' data-dim='security'><td><span class='pill sev-med'>medium</span></td><td>security</td><td>debug mode enabled</td><td><code>moonbit/core/patterns.mbt:267</code></td><td><code>debug mode enabled</code></td></tr><tr data-sev='medium' data-dim='maintainability'><td><span class='pill sev-med'>medium</span></td><td>maintainability</td><td>Oversized source file (592 lines)</td><td><code>src/sentinel2/index.py:1</code></td><td><code>592 lines</code></td></tr><tr data-sev='medium' data-dim='maintainability'><td><span class='pill sev-med'>medium</span></td><td>maintainability</td><td>Oversized source file (531 lines)</td><td><code>src/sentinel2/utils.py:1</code></td><td><code>531 lines</code></td></tr><tr data-sev='medium' data-dim='maintainability'><td><span class='pill sev-med'>medium</span></td><td>maintainability</td><td>Oversized source file (570 lines)</td><td><code>moonbit/core/scorer.mbt:1</code></td><td><code>570 lines</code></td></tr><tr data-sev='medium' data-dim='maintainability'><td><span class='pill sev-med'>medium</span></td><td>maintainability</td><td>Oversized source file (686 lines)</td><td><code>src/sentinel2/analyze.py:1</code></td><td><code>686 lines</code></td></tr><tr data-sev='medium' data-dim='maintainability'><td><span class='pill sev-med'>medium</span></td><td>maintainability</td><td>Oversized source file (501 lines)</td><td><code>src/sentinel2/quality.py:1</code></td><td><code>501 lines</code></td></tr><tr data-sev='medium' data-dim='maintainability'><td><span class='pill sev-med'>medium</span></td><td>maintainability</td><td>Oversized source file (544 lines)</td><td><code>src/sentinel2/classify.py:1</code></td><td><code>544 lines</code></td></tr><tr data-sev='medium' data-dim='maintainability'><td><span class='pill sev-med'>medium</span></td><td>maintainability</td><td>Oversized source file (726 lines)</td><td><code>src/sentinel2/renderers/html.py:1</code></td><td><code>726 lines</code></td></tr><tr data-sev='low' data-dim='documentation'><td><span class='pill sev-low'>low</span></td><td>documentation</td><td>Broken relative link: docs/demo/sentinel-report.png</td><td><code>README.md:1</code></td><td><code>docs/demo/sentinel-report.png</code></td></tr><tr data-sev='low' data-dim='documentation'><td><span class='pill sev-low'>low</span></td><td>documentation</td><td>Broken relative link: docs/demo/sentinel-report.html</td><td><code>README.md:1</code></td><td><code>docs/demo/sentinel-report.html</code></td></tr><tr data-sev='low' data-dim='documentation'><td><span class='pill sev-low'>low</span></td><td>documentation</td><td>Broken relative link: tools/capture_screenshots.ps1</td><td><code>README.md:1</code></td><td><code>tools/capture_screenshots.ps1</code></td></tr><tr data-sev='low' data-dim='documentation'><td><span class='pill sev-low'>low</span></td><td>documentation</td><td>Broken relative link: dist/sentinel-app.html</td><td><code>README.md:1</code></td><td><code>dist/sentinel-app.html</code></td></tr><tr data-sev='low' data-dim='documentation'><td><span class='pill sev-low'>low</span></td><td>documentation</td><td>Broken relative link: docs/MOONBIT_ACCELERATION.md</td><td><code>README.md:1</code></td><td><code>docs/MOONBIT_ACCELERATION.md</code></td></tr><tr data-sev='low' data-dim='documentation'><td><span class='pill sev-low'>low</span></td><td>documentation</td><td>Broken relative link: render.yaml</td><td><code>README.md:1</code></td><td><code>render.yaml</code></td></tr><tr data-sev='low' data-dim='documentation'><td><span class='pill sev-low'>low</span></td><td>documentation</td><td>Broken relative link: fly.toml</td><td><code>README.md:1</code></td><td><code>fly.toml</code></td></tr><tr data-sev='low' data-dim='documentation'><td><span class='pill sev-low'>low</span></td><td>documentation</td><td>Broken relative link: demo/Dockerfile</td><td><code>README.md:1</code></td><td><code>demo/Dockerfile</code></td></tr><tr data-sev='low' data-dim='documentation'><td><span class='pill sev-low'>low</span></td><td>documentation</td><td>Broken relative link: docs/DEMO.md</td><td><code>README.md:1</code></td><td><code>docs/DEMO.md</code></td></tr><tr data-sev='low' data-dim='documentation'><td><span class='pill sev-low'>low</span></td><td>documentation</td><td>Broken relative link: docs/CALIBRATION.md</td><td><code>README.md:1</code></td><td><code>docs/CALIBRATION.md</code></td></tr></tbody></table></div></div><script>const REPORT={
+  "schema_version": 2,
+  "engine": "moonbit-wasm",
+  "project": {
+    "name": "Ntooxx/Sentinel"
+  },
+  "scan": {
+    "mode": "wasm",
+    "files_total": 57,
+    "files_analyzed": 57,
+    "files_cached": 0,
+    "files_skipped": 0
+  },
+  "summary": {
+    "overall_score": 67,
+    "grade": "C+",
+    "band": "adequate",
+    "confidence": "high",
+    "headline": "22 finding(s); overall 67/100 (adequate)."
+  },
+  "metrics": {
+    "source_files": 31,
+    "test_files": 22,
+    "total_lines": 12345,
+    "todos": 19
+  },
+  "dimensions": [
+    {
+      "name": "Security",
+      "score": 20,
+      "grade": "F"
+    },
+    {
+      "name": "Maintainability",
+      "score": 76,
+      "grade": "B"
+    },
+    {
+      "name": "Tests & CI",
+      "score": 95,
+      "grade": "A+"
+    },
+    {
+      "name": "Documentation",
+      "score": 100,
+      "grade": "A+"
+    }
+  ],
+  "languages": [
+    {
+      "name": "python",
+      "files": 21,
+      "lines": 7047,
+      "pct": 76
+    },
+    {
+      "name": "moonbit",
+      "files": 9,
+      "lines": 2114,
+      "pct": 22
+    },
+    {
+      "name": "c",
+      "files": 1,
+      "lines": 58,
+      "pct": 0
+    }
+  ],
+  "actions": [
+    {
+      "rank": 1,
+      "severity": "high",
+      "dimension": "security",
+      "title": "Possible private key block",
+      "path": "src/sentinel2/utils.py",
+      "line": 98,
+      "evidence": "----...----"
+    },
+    {
+      "rank": 2,
+      "severity": "high",
+      "dimension": "security",
+      "title": "Possible private key block",
+      "path": "moonbit/core/patterns.mbt",
+      "line": 369,
+      "evidence": "----...----"
+    },
+    {
+      "rank": 3,
+      "severity": "high",
+      "dimension": "security",
+      "title": "Possible private key block",
+      "path": "moonbit/core/patterns.mbt",
+      "line": 371,
+      "evidence": "----...----"
+    },
+    {
+      "rank": 4,
+      "severity": "high",
+      "dimension": "maintainability",
+      "title": "Oversized source file (1165 lines)",
+      "path": "src/sentinel2/findings.py",
+      "line": 1,
+      "evidence": "1165 lines"
+    },
+    {
+      "rank": 5,
+      "severity": "medium",
+      "dimension": "security",
+      "title": "debug mode enabled",
+      "path": "moonbit/core/patterns.mbt",
+      "line": 267,
+      "evidence": "debug mode enabled"
+    }
+  ],
+  "findings": [
+    {
+      "id": "security.secret",
+      "severity": "high",
+      "dimension": "security",
+      "title": "Possible private key block",
+      "path": "src/sentinel2/utils.py",
+      "line": 98,
+      "evidence": "----...----"
+    },
+    {
+      "id": "security.secret",
+      "severity": "high",
+      "dimension": "security",
+      "title": "Possible private key block",
+      "path": "moonbit/core/patterns.mbt",
+      "line": 369,
+      "evidence": "----...----"
+    },
+    {
+      "id": "security.secret",
+      "severity": "high",
+      "dimension": "security",
+      "title": "Possible private key block",
+      "path": "moonbit/core/patterns.mbt",
+      "line": 371,
+      "evidence": "----...----"
+    },
+    {
+      "id": "maintainability.oversized_file",
+      "severity": "high",
+      "dimension": "maintainability",
+      "title": "Oversized source file (1165 lines)",
+      "path": "src/sentinel2/findings.py",
+      "line": 1,
+      "evidence": "1165 lines"
+    },
+    {
+      "id": "security.debug_enabled",
+      "severity": "medium",
+      "dimension": "security",
+      "title": "debug mode enabled",
+      "path": "moonbit/core/patterns.mbt",
+      "line": 267,
+      "evidence": "debug mode enabled"
+    },
+    {
+      "id": "maintainability.oversized_file",
+      "severity": "medium",
+      "dimension": "maintainability",
+      "title": "Oversized source file (592 lines)",
+      "path": "src/sentinel2/index.py",
+      "line": 1,
+      "evidence": "592 lines"
+    },
+    {
+      "id": "maintainability.oversized_file",
+      "severity": "medium",
+      "dimension": "maintainability",
+      "title": "Oversized source file (531 lines)",
+      "path": "src/sentinel2/utils.py",
+      "line": 1,
+      "evidence": "531 lines"
+    },
+    {
+      "id": "maintainability.oversized_file",
+      "severity": "medium",
+      "dimension": "maintainability",
+      "title": "Oversized source file (570 lines)",
+      "path": "moonbit/core/scorer.mbt",
+      "line": 1,
+      "evidence": "570 lines"
+    },
+    {
+      "id": "maintainability.oversized_file",
+      "severity": "medium",
+      "dimension": "maintainability",
+      "title": "Oversized source file (686 lines)",
+      "path": "src/sentinel2/analyze.py",
+      "line": 1,
+      "evidence": "686 lines"
+    },
+    {
+      "id": "maintainability.oversized_file",
+      "severity": "medium",
+      "dimension": "maintainability",
+      "title": "Oversized source file (501 lines)",
+      "path": "src/sentinel2/quality.py",
+      "line": 1,
+      "evidence": "501 lines"
+    },
+    {
+      "id": "maintainability.oversized_file",
+      "severity": "medium",
+      "dimension": "maintainability",
+      "title": "Oversized source file (544 lines)",
+      "path": "src/sentinel2/classify.py",
+      "line": 1,
+      "evidence": "544 lines"
+    },
+    {
+      "id": "maintainability.oversized_file",
+      "severity": "medium",
+      "dimension": "maintainability",
+      "title": "Oversized source file (726 lines)",
+      "path": "src/sentinel2/renderers/html.py",
+      "line": 1,
+      "evidence": "726 lines"
+    },
+    {
+      "id": "documentation.broken_link",
+      "severity": "low",
+      "dimension": "documentation",
+      "title": "Broken relative link: docs/demo/sentinel-report.png",
+      "path": "README.md",
+      "line": 1,
+      "evidence": "docs/demo/sentinel-report.png"
+    },
+    {
+      "id": "documentation.broken_link",
+      "severity": "low",
+      "dimension": "documentation",
+      "title": "Broken relative link: docs/demo/sentinel-report.html",
+      "path": "README.md",
+      "line": 1,
+      "evidence": "docs/demo/sentinel-report.html"
+    },
+    {
+      "id": "documentation.broken_link",
+      "severity": "low",
+      "dimension": "documentation",
+      "title": "Broken relative link: tools/capture_screenshots.ps1",
+      "path": "README.md",
+      "line": 1,
+      "evidence": "tools/capture_screenshots.ps1"
+    },
+    {
+      "id": "documentation.broken_link",
+      "severity": "low",
+      "dimension": "documentation",
+      "title": "Broken relative link: dist/sentinel-app.html",
+      "path": "README.md",
+      "line": 1,
+      "evidence": "dist/sentinel-app.html"
+    },
+    {
+      "id": "documentation.broken_link",
+      "severity": "low",
+      "dimension": "documentation",
+      "title": "Broken relative link: docs/MOONBIT_ACCELERATION.md",
+      "path": "README.md",
+      "line": 1,
+      "evidence": "docs/MOONBIT_ACCELERATION.md"
+    },
+    {
+      "id": "documentation.broken_link",
+      "severity": "low",
+      "dimension": "documentation",
+      "title": "Broken relative link: render.yaml",
+      "path": "README.md",
+      "line": 1,
+      "evidence": "render.yaml"
+    },
+    {
+      "id": "documentation.broken_link",
+      "severity": "low",
+      "dimension": "documentation",
+      "title": "Broken relative link: fly.toml",
+      "path": "README.md",
+      "line": 1,
+      "evidence": "fly.toml"
+    },
+    {
+      "id": "documentation.broken_link",
+      "severity": "low",
+      "dimension": "documentation",
+      "title": "Broken relative link: demo/Dockerfile",
+      "path": "README.md",
+      "line": 1,
+      "evidence": "demo/Dockerfile"
+    },
+    {
+      "id": "documentation.broken_link",
+      "severity": "low",
+      "dimension": "documentation",
+      "title": "Broken relative link: docs/DEMO.md",
+      "path": "README.md",
+      "line": 1,
+      "evidence": "docs/DEMO.md"
+    },
+    {
+      "id": "documentation.broken_link",
+      "severity": "low",
+      "dimension": "documentation",
+      "title": "Broken relative link: docs/CALIBRATION.md",
+      "path": "README.md",
+      "line": 1,
+      "evidence": "docs/CALIBRATION.md"
+    }
+  ]
+};let activeSev='all';const rows=[...document.querySelectorAll('#fTable tbody tr')];const search=document.getElementById('fSearch');const count=document.getElementById('fCount');function apply(){const q=(search?search.value:'').toLowerCase();let n=0;rows.forEach(r=>{const ok=(activeSev==='all'||r.dataset.sev===activeSev)&&(!q||r.textContent.toLowerCase().includes(q));r.style.display=ok?'':'none';if(ok)n++;});if(count)count.textContent=n;}document.querySelectorAll('.fbtn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.fbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');activeSev=b.dataset.f;apply();}));if(search)search.addEventListener('input',apply);document.getElementById('dlJson').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(REPORT,null,2)],{type:'application/json'}));a.download='sentinel-report.json';a.click();});document.getElementById('cpMd').addEventListener('click',function(){const lines=['# '+REPORT.project.name+' — '+REPORT.summary.overall_score+'/100 ('+REPORT.summary.grade+', '+REPORT.summary.band+')','',REPORT.summary.headline,'','## Top Findings'];(REPORT.findings||[]).slice(0,15).forEach(f=>lines.push('- **['+f.severity.toUpperCase()+']** '+f.title+' (`'+f.path+':'+f.line+'`) — '+f.evidence));navigator.clipboard.writeText(lines.join('\n'));this.textContent='Copied!';setTimeout(()=>this.textContent='Copy Markdown',1500);});</script></body></html>
