@@ -47,6 +47,7 @@ TOLARIA_FIX_PLAN.md
 time_to_do_this.md
 dist/
 build/
+moonbit/_build/
 *.whl
 *.egg
 .coverage

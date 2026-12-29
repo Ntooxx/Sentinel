@@ -121,33 +121,35 @@ def _git_candidates(root: Path) -> list[str] | None:
     return sorted(dict.fromkeys(entry.replace("\\", "/") for entry in entries))
 
 
-def _walk_candidates(root: Path, default_dirs: set[str]) -> list[str]:
+def _walk_candidates(root: Path, default_dirs: set[str]) -> list[tuple[str, os.stat_result]]:
     ignore = _load_gitignore(root)
-    results: list[str] = []
+    results: list[tuple[str, os.stat_result]] = []
 
-    def walk(directory: Path, relative: str) -> None:
+    def walk(directory: str, relative: str) -> None:
         try:
-            entries = sorted(os.scandir(directory), key=lambda entry: entry.name.lower())
+            entries = list(os.scandir(directory))
         except OSError:
             return
         for entry in entries:
-            child_rel = f"{relative}/{entry.name}" if relative else entry.name
+            name = entry.name
+            child_rel = f"{relative}/{name}" if relative else name
             try:
                 if entry.is_symlink():
                     continue
                 if entry.is_dir(follow_symlinks=False):
-                    if entry.name in default_dirs or ignore.matches(child_rel + "/"):
+                    if name in default_dirs or ignore.matches(child_rel + "/"):
                         continue
-                    walk(Path(entry.path), child_rel)
+                    walk(entry.path, child_rel)
                 elif entry.is_file(follow_symlinks=False):
                     if ignore.matches(child_rel):
                         continue
-                    results.append(child_rel)
+                    results.append((child_rel, entry.stat(follow_symlinks=False)))
             except OSError:
                 continue
 
-    walk(root, "")
-    return sorted(results)
+    walk(str(root), "")
+    results.sort(key=lambda item: item[0])
+    return results
 
 
 def _probe_binary(path: Path, probe_bytes: int) -> str | None:
@@ -177,21 +179,25 @@ def discover(
     root = root.resolve()
     default_dirs = {str(item) for item in rules.get("exclude", {}).get("default_dirs", [])}
     max_file_size = int(rules.get("max_file_size", 5 * 1024 * 1024))
+    analyze_full_limit = int(rules.get("analyze_full_limit", 1024 * 1024))
     probe_bytes = int(rules.get("binary_probe_bytes", 8192))
     user_ignores = [_normalise_ignore(item, root) for item in ignores]
 
     git_info = git_metadata(root)
     git_used = bool(git_info.get("available"))
-    rel_paths = _git_candidates(root) if git_used else None
-    if rel_paths is None:
+    git_paths = _git_candidates(root) if git_used else None
+    walked_items: list[tuple[str, os.stat_result | None]]
+    if git_paths is None:
         git_used = False
-        rel_paths = _walk_candidates(root, default_dirs)
+        walked_items = list(_walk_candidates(root, default_dirs))
+    else:
+        walked_items = [(p, None) for p in git_paths]
 
     candidates: list[Candidate] = []
     skipped: list[dict[str, Any]] = []
     excluded_counts: dict[str, int] = {}
 
-    for rel_path in rel_paths:
+    for rel_path, cached_stat in walked_items:
         if _inside_default_dir(rel_path, default_dirs):
             continue
         if _ignored_by_user(rel_path, user_ignores):
@@ -203,16 +209,19 @@ def discover(
             continue
 
         absolute = root / rel_path
-        try:
-            file_stat = absolute.stat()
-        except FileNotFoundError:
-            # Tracked in git but absent from the working tree (deleted and not yet
-            # committed). That is not a readability problem, so skip silently rather
-            # than inflating the skipped-file count with a phantom "unreadable" row.
-            continue
-        except OSError:
-            skipped.append({"path": rel_path, "reason": "unreadable", "role": classification.role, "size": 0})
-            continue
+        if cached_stat is not None:
+            file_stat = cached_stat
+        else:
+            try:
+                file_stat = absolute.stat()
+            except FileNotFoundError:
+                # Tracked in git but absent from the working tree (deleted and not yet
+                # committed). That is not a readability problem, so skip silently rather
+                # than inflating the skipped-file count with a phantom "unreadable" row.
+                continue
+            except OSError:
+                skipped.append({"path": rel_path, "reason": "unreadable", "role": classification.role, "size": 0})
+                continue
         if not stat_module.S_ISREG(file_stat.st_mode):
             continue
         if file_stat.st_size > max_file_size:
@@ -245,7 +254,7 @@ def discover(
                 size=file_stat.st_size,
                 mtime_ns=file_stat.st_mtime_ns,
                 classification=classification,
-                sampled_hint=file_stat.st_size > int(rules.get("analyze_full_limit", 1024 * 1024)),
+                sampled_hint=file_stat.st_size > analyze_full_limit,
             )
         )
 

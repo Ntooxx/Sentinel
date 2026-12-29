@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from . import index
+from ._moonbit import analyze_candidates_native
 from .analyze import AnalysisError, inspect_candidate, merge_manifest_meta
 from .classify import detect_archetype, entry_points
 from .config import load_rules, prepare_rules
@@ -203,32 +204,43 @@ def scan_project(
                 unchanged += 1
                 statuses.append((candidate.path, "unchanged"))
 
+        native_results = analyze_candidates_native(pending)
         batch_size = 200
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
             for start in range(0, len(pending), batch_size):
                 batch = pending[start : start + batch_size]
                 writes: list[Any] = []
                 metadata_updates: list[tuple[str, int, int, str | None]] = []
-                futures = [
-                    (
-                        candidate,
-                        previous_row,
-                        force,
-                        executor.submit(
-                            inspect_candidate,
-                            root,
-                            candidate,
-                            rules,
-                            previous_row,
-                            include_docs,
-                            force,
-                        ),
-                    )
-                    for candidate, previous_row, force in batch
-                ]
+                futures = []
+                for candidate, previous_row, force in batch:
+                    if candidate.path in native_results:
+                        futures.append((candidate, previous_row, force, None))
+                    else:
+                        futures.append(
+                            (
+                                candidate,
+                                previous_row,
+                                force,
+                                executor.submit(
+                                    inspect_candidate,
+                                    root,
+                                    candidate,
+                                    rules,
+                                    previous_row,
+                                    include_docs,
+                                    force,
+                                ),
+                            )
+                        )
                 for candidate, previous_row, force, future in futures:
                     try:
-                        analysis, cache_hit = future.result()
+                        if future is None:
+                            native_item = native_results[candidate.path]
+                            if isinstance(native_item, AnalysisError):
+                                raise native_item
+                            analysis, cache_hit = native_item, False
+                        else:
+                            analysis, cache_hit = future.result()
                     except AnalysisError as error:
                         index.upsert_skipped(
                             conn,

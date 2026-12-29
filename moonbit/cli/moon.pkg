@@ -1,0 +1,8 @@
+import {
+  "sentinel/core/core",
+}
+
+options(
+  "is-main": true,
+  "native-stub": [ "fs_native.c" ],
+)

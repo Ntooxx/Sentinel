@@ -1,0 +1,17 @@
+import {
+  "sentinel/core/core",
+}
+
+options(
+  "link": {
+    "wasm": {
+      "exports": [
+        "alloc_buf",
+        "write_byte",
+        "run_analyze",
+        "result_len",
+        "result_byte",
+      ],
+    },
+  },
+)

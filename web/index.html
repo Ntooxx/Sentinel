@@ -129,23 +129,8 @@
       80% { transform: translate3d(3%, 1%, 0); }
     }
 
-    /* cursor */
-    html.has-cursor, html.has-cursor * { cursor: none !important; }
-    .cursor-dot, .cursor-ring {
-      position: fixed; left: 0; top: 0; z-index: 10010;
-      pointer-events: none; border-radius: 50%;
-      opacity: 0; transform: translate3d(-50%, -50%, 0);
-      transition: opacity .25s ease, width .3s var(--ease), height .3s var(--ease), background .25s ease, border-color .25s ease;
-      will-change: transform;
-    }
-    .cursor-dot { width: 5px; height: 5px; background: var(--orange); }
-    .cursor-ring { width: 32px; height: 32px; border: 1px solid rgba(244, 241, 233, .5); }
-    html.cursor-ready .cursor-dot, html.cursor-ready .cursor-ring { opacity: 1; }
-    html.cursor-ready .cursor-ring.is-hover { width: 56px; height: 56px; border-color: var(--orange); background: rgba(255, 138, 76, .08); }
-    html.cursor-ready .cursor-dot.is-hover { opacity: 0; }
-    @media (pointer: coarse), (prefers-reduced-motion: reduce) {
-      .cursor-dot, .cursor-ring { display: none !important; }
-    }
+    /* cursor: use native OS pointer */
+    .cursor-dot, .cursor-ring { display: none !important; }
 
     /* ============================================================
        Shared UI
@@ -1978,8 +1963,8 @@
 (function () {
   "use strict";
 
-  var PYODIDE_VERSION = "v0.26.4";
-  var PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/" + PYODIDE_VERSION + "/full/pyodide.js";
+  var WASM_URL = "pkg/sentinel.wasm";
+  var WASM_VERSION = "moonbit-wasm-0.1.0";
   var MAX_TOTAL_BYTES = 30 * 1024 * 1024;
   var MAX_FILES = 8000;
   var MAX_FILE_BYTES = 4 * 1024 * 1024;
@@ -2006,8 +1991,7 @@
     result: document.getElementById("runResult")
   };
 
-  var pyodide = null;
-  var bundle = null;
+  var wasmInstance = null;
   var busy = false;
 
   function reset(cls) { el.dot.className = "run-dot" + (cls ? " " + cls : ""); }
@@ -2021,61 +2005,33 @@
     el.log.scrollTop = el.log.scrollHeight;
   }
 
-  function script(src) {
-    return new Promise(function (resolve, reject) {
-      var s = document.createElement("script");
-      s.src = src;
-      s.onload = resolve;
-      s.onerror = function () { reject(new Error("Failed to load " + src)); };
-      document.head.appendChild(s);
-    });
-  }
-
   async function ensureRuntime() {
-    if (!bundle) {
-      if (window.__SENTINEL_BUNDLE__) {
-        bundle = window.__SENTINEL_BUNDLE__;
-      } else {
-        var res = await fetch("pkg/bundle.json", { cache: "force-cache" });
-        if (!res.ok) throw new Error("could not load pkg/bundle.json (" + res.status + ")");
-        bundle = await res.json();
-      }
-      line("package bundle: " + Object.keys(bundle.files).length + " files", "l-dim");
-    }
-    if (pyodide) return pyodide;
-    stage("loading Python runtime");
+    if (wasmInstance) return wasmInstance;
+    stage("loading MoonBit WASM");
     reset("busy");
-    if (!window.loadPyodide) {
-      line("downloading Pyodide " + PYODIDE_VERSION + " \u2026", "l-dim");
-      await script(PYODIDE_URL);
+    var tBoot = performance.now();
+    var bytes;
+    if (window.__SENTINEL_WASM_B64__) {
+      var bin = atob(window.__SENTINEL_WASM_B64__);
+      bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    } else {
+      var res = await fetch(WASM_URL, { cache: "force-cache" });
+      if (!res.ok) throw new Error("could not load " + WASM_URL + " (" + res.status + ")");
+      bytes = new Uint8Array(await res.arrayBuffer());
     }
-    line("starting Python \u2026", "l-dim");
-    pyodide = await loadPyodide();
-    line("python ready", "l-ok");
-    stage("loading sqlite3");
-    await pyodide.loadPackage("sqlite3");
-    line("sqlite3 ready", "l-ok");
-    mountBundle(pyodide);
-    line("package mounted: " + Object.keys(bundle.files).length + " files", "l-ok");
-    return pyodide;
+    var instantiated = await WebAssembly.instantiate(bytes, {});
+    wasmInstance = instantiated.instance;
+    line("MoonBit WASM ready (" + (bytes.length / 1024).toFixed(1) + " KB in " + Math.round(performance.now() - tBoot) + " ms)", "l-ok");
+    return wasmInstance;
   }
 
-  function mountBundle(py) {
-    var enc = new TextEncoder();
-    var files = Object.keys(bundle.files);
-    for (var i = 0; i < files.length; i++) {
-      var full = "/pkg/src/" + files[i];
-      py.FS.mkdirTree(full.split("/").slice(0, -1).join("/"));
-      py.FS.writeFile(full, enc.encode(bundle.files[files[i]]));
-    }
-  }
-
-  function mountFiles(py, files) {
+  function buildWasmPayload(repoName, files) {
+    var dec = new TextDecoder("utf-8", { fatal: false });
     var total = 0;
     var kept = 0;
     var skipped = 0;
-    py.runPython("import shutil; shutil.rmtree('/repo', ignore_errors=True)");
-    py.FS.mkdirTree("/repo");
+    var chunks = [String(repoName || "repository") + "\n"];
     for (var i = 0; i < files.length; i++) {
       var path = files[i].path.replace(/^[./\\]+/, "").replace(/\\/g, "/");
       if (!path) continue;
@@ -2086,47 +2042,96 @@
       }
       if (skip) continue;
       var bytes = files[i].bytes;
-      if (bytes.length > MAX_FILE_BYTES) { skipped++; continue; }
-      if (total + bytes.length > MAX_TOTAL_BYTES) { skipped++; continue; }
+      if (bytes.length > MAX_FILE_BYTES || total + bytes.length > MAX_TOTAL_BYTES) { skipped++; continue; }
       total += bytes.length;
       kept++;
-      var full = "/repo/" + path;
-      py.FS.mkdirTree(full.split("/").slice(0, -1).join("/"));
-      py.FS.writeFile(full, bytes);
+      var text = dec.decode(bytes);
+      chunks.push(path + "\n" + text.length + "\n" + text + "\n");
     }
-    return { kept: kept, skipped: skipped, bytes: total };
+    return { payload: chunks.join(""), kept: kept, skipped: skipped, bytes: total };
   }
 
-  var PY_SCAN = [
-    "import sys, json",
-    "sys.path.insert(0, '/pkg/src')",
-    "import sentinel2.scanner as scanner",
-    "class _SeqExecutor:",
-    "    def __init__(self, *a, **k): pass",
-    "    def __enter__(self): return self",
-    "    def __exit__(self, *a): return False",
-    "    def submit(self, fn, *a, **k):",
-    "        class _F:",
-    "            def __init__(self, value): self._value = value",
-    "            def result(self): return self._value",
-    "        return _F(fn(*a, **k))",
-    "scanner.ThreadPoolExecutor = _SeqExecutor",
-    "from pathlib import Path",
-    "from sentinel2.config import load_rules",
-    "from sentinel2.scanner import scan_project",
-    "from sentinel2.renderers import render",
-    "report = scan_project(Path('/repo'), rules=load_rules(), quiet=True)",
-    "_sentinel_html = render(report, 'html')",
-    "json.dumps({",
-    "    'band': report['summary']['band'],",
-    "    'score': report['summary']['overall_score'],",
-    "    'confidence': report['summary']['confidence'],",
-    "    'findings': len(report['findings']),",
-    "    'files': report['scan']['files_total'],",
-    "    'lines': report['metrics']['source_lines'],",
-    "    'dims': report['dimensions'],",
-    "})"
-  ].join("\n");
+  function renderHtmlReport(report) {
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    var palette = ["#ff8a4c", "#8f74ff", "#6fe6b5", "#ff5d8f", "#f4c95d", "#60a5fa", "#a78bfa", "#34d399"];
+    var scoreColor = report.summary.overall_score >= 80 ? "#6fe6b5" : (report.summary.overall_score >= 65 ? "#f4c95d" : "#ff5d8f");
+    var dims = (report.dimensions || []).map(function (d) {
+      var col = d.score >= 80 ? "#6fe6b5" : (d.score >= 60 ? "#f4c95d" : "#ff5d8f");
+      return "<div class='card'><div class='card-top'><h3>" + esc(d.name) + "</h3><span class='badge' style='color:" + col + ";border-color:" + col + "44'>" + esc(d.grade) + "</span></div>" +
+        "<div class='big'>" + esc(d.score) + "<span class='dim-100'>/100</span></div>" +
+        "<div class='bar'><div class='bar-fill' style='width:" + Math.max(4, Math.min(100, d.score)) + "%;background:" + col + "'></div></div></div>";
+    }).join("");
+
+    var langs = report.languages || [];
+    var langBar = langs.map(function (l, idx) {
+      return "<div title='" + esc(l.name) + " (" + l.pct + "%)' style='width:" + Math.max(2, l.pct) + "%;background:" + palette[idx % palette.length] + "'></div>";
+    }).join("");
+    var langLegend = langs.map(function (l, idx) {
+      return "<span class='leg'><i style='background:" + palette[idx % palette.length] + "'></i><b>" + esc(l.name) + "</b> " + l.pct + "% (" + l.files + " files, " + l.lines.toLocaleString() + " lines)</span>";
+    }).join("");
+
+    var actions = (report.actions || []).map(function (a) {
+      var sc = a.severity === "high" ? "sev-high" : (a.severity === "medium" ? "sev-med" : "sev-low");
+      return "<div class='act'><span class='act-rank'>#" + a.rank + "</span><div class='act-body'><div class='act-title'><span class='pill " + sc + "'>" + esc(a.severity) + "</span> " + esc(a.title) + "</div>" +
+        "<div class='act-loc'><code>" + esc(a.path) + ":" + esc(a.line) + "</code> &middot; " + esc(a.dimension) + " &middot; <span>" + esc(a.evidence) + "</span></div></div></div>";
+    }).join("");
+
+    var rows = (report.findings || []).map(function (f) {
+      var sc = f.severity === "high" ? "sev-high" : (f.severity === "medium" ? "sev-med" : "sev-low");
+      return "<tr data-sev='" + esc(f.severity) + "' data-dim='" + esc(f.dimension) + "'>" +
+        "<td><span class='pill " + sc + "'>" + esc(f.severity) + "</span></td>" +
+        "<td>" + esc(f.dimension) + "</td>" +
+        "<td>" + esc(f.title) + "</td>" +
+        "<td><code>" + esc(f.path) + ":" + esc(f.line) + "</code></td>" +
+        "<td><code>" + esc(f.evidence) + "</code></td></tr>";
+    }).join("");
+
+    var reportJsonSafe = JSON.stringify(report, null, 2).replace(/</g, "\\u003c");
+    return "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>" +
+      "<title>Sentinel 2.0 Report — " + esc(report.project.name) + "</title>" +
+      "<style>" +
+      ":root{--bg:#07070a;--panel:#111118;--panel2:#171722;--ink:#f4f1e9;--muted:#a5a2aa;--line:rgba(244,241,233,.10);--orange:#ff8a4c;--pink:#ff5d8f;--mint:#6fe6b5;--gold:#f4c95d;--violet:#8f74ff}" +
+      "*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 85% -10%,rgba(143,116,255,.10),transparent 60%),var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.5}" +
+      ".wrap{max-width:1080px;margin:0 auto;padding:36px 24px 64px}" +
+      ".hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding:26px 28px;background:var(--panel);border:1px solid var(--line);border-radius:18px}" +
+      ".hero h1{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}.meta{color:var(--muted);font-size:13px}" +
+      ".score-box{display:flex;align-items:center;gap:16px}.score-num{font-size:48px;font-weight:700;line-height:1;color:" + scoreColor + "}.score-sub{font-size:13px;color:var(--muted)}" +
+      ".toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:8px 14px;border-radius:999px;font-size:12px;cursor:pointer}.btn:hover{border-color:var(--orange)}" +
+      ".grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:22px 0}" +
+      ".card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.card h3{margin:0;font-size:13px;color:var(--muted);font-weight:500}" +
+      ".badge{font-family:ui-monospace,monospace;font-size:12px;padding:2px 8px;border:1px solid;border-radius:999px}.big{font-size:30px;font-weight:700}.dim-100{font-size:14px;color:var(--muted);font-weight:400;margin-left:3px}" +
+      ".bar{height:6px;background:rgba(255,255,255,.07);border-radius:999px;overflow:hidden;margin-top:10px}.bar-fill{height:100%;border-radius:999px}" +
+      ".sec{margin-top:28px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px}.sec h2{margin:0 0 14px;font-size:16px;letter-spacing:-.01em}" +
+      ".lbar{display:flex;height:10px;border-radius:999px;overflow:hidden;gap:2px;margin-bottom:12px}.lleg{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted)}.leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}.leg b{color:var(--ink)}" +
+      ".act{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.act:first-of-type{border-top:0}.act-rank{font-family:ui-monospace,monospace;color:var(--orange);font-weight:700;min-width:26px}.act-title{font-size:14px;font-weight:500}.act-loc{font-size:12px;color:var(--muted);margin-top:3px}" +
+      ".filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.fbtn{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:6px 12px;border-radius:999px;font-size:12px;cursor:pointer}.fbtn.active{color:var(--ink);border-color:var(--orange);background:rgba(255,138,76,.12)}" +
+      ".fsearch{margin-left:auto;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:7px 12px;border-radius:999px;font-size:12px;min-width:200px}" +
+      "table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}th{color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.08em}code{font-family:ui-monospace,monospace;color:var(--mint);font-size:12px}" +
+      ".pill{display:inline-block;font-family:ui-monospace,monospace;font-size:10.5px;text-transform:uppercase;padding:2px 8px;border-radius:999px;font-weight:600}" +
+      ".sev-high{background:rgba(255,93,143,.16);color:var(--pink)}.sev-med{background:rgba(244,201,93,.15);color:var(--gold)}.sev-low{background:rgba(111,230,181,.12);color:var(--mint)}" +
+      "</style></head><body><div class='wrap'>" +
+      "<div class='hero'><div><h1>" + esc(report.project.name) + "</h1><div class='meta'>" + esc(report.summary.headline) + " &middot; " + report.scan.files_total + " files &middot; " + (report.metrics.total_lines || 0).toLocaleString() + " lines &middot; Engine: <b>MoonBit WASM</b></div>" +
+      "<div class='toolbar'><button class='btn' id='dlJson'>Download JSON</button><button class='btn' id='cpMd'>Copy Markdown</button></div></div>" +
+      "<div class='score-box'><div class='score-num'>" + esc(report.summary.overall_score) + "</div><div class='score-sub'><b style='color:var(--ink);font-size:18px'>" + esc(report.summary.grade) + "</b><br>" + esc(report.summary.band) + " &middot; " + esc(report.summary.confidence) + " confidence</div></div></div>" +
+      "<div class='grid'>" + dims + "</div>" +
+      (langs.length ? "<div class='sec'><h2>Language Breakdown</h2><div class='lbar'>" + langBar + "</div><div class='lleg'>" + langLegend + "</div></div>" : "") +
+      (actions ? "<div class='sec'><h2>Top 5 Fix First</h2>" + actions + "</div>" : "") +
+      "<div class='sec'><h2>Findings (<span id='fCount'>" + (report.findings || []).length + "</span>)</h2>" +
+      "<div class='filters'><button class='fbtn active' data-f='all'>All</button><button class='fbtn' data-f='high'>High</button><button class='fbtn' data-f='medium'>Medium</button><button class='fbtn' data-f='low'>Low</button>" +
+      "<input class='fsearch' id='fSearch' placeholder='Filter by file or title...'></div>" +
+      (rows ? "<table id='fTable'><thead><tr><th>Severity</th><th>Dimension</th><th>Finding</th><th>Location</th><th>Evidence</th></tr></thead><tbody>" + rows + "</tbody></table>" : "<p style='color:var(--muted)'>No findings detected.</p>") +
+      "</div></div>" +
+      "<script>const REPORT=" + reportJsonSafe + ";" +
+      "let activeSev='all';const rows=[...document.querySelectorAll('#fTable tbody tr')];const search=document.getElementById('fSearch');const count=document.getElementById('fCount');" +
+      "function apply(){const q=(search?search.value:'').toLowerCase();let n=0;rows.forEach(r=>{const ok=(activeSev==='all'||r.dataset.sev===activeSev)&&(!q||r.textContent.toLowerCase().includes(q));r.style.display=ok?'':'none';if(ok)n++;});if(count)count.textContent=n;}" +
+      "document.querySelectorAll('.fbtn').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.fbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');activeSev=b.dataset.f;apply();}));" +
+      "if(search)search.addEventListener('input',apply);" +
+      "document.getElementById('dlJson').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(REPORT,null,2)],{type:'application/json'}));a.download='sentinel-report.json';a.click();});" +
+      "document.getElementById('cpMd').addEventListener('click',function(){const lines=['# '+REPORT.project.name+' — '+REPORT.summary.overall_score+'/100 ('+REPORT.summary.grade+', '+REPORT.summary.band+')','',REPORT.summary.headline,'','## Top Findings'];(REPORT.findings||[]).slice(0,15).forEach(f=>lines.push('- **['+f.severity.toUpperCase()+']** '+f.title+' (`'+f.path+':'+f.line+'`) — '+f.evidence));navigator.clipboard.writeText(lines.join('\\n'));this.textContent='Copied!';setTimeout(()=>this.textContent='Copy Markdown',1500);});" +
+      "<\/script></body></html>";
+  }
 
   function isTextPath(path) {
     var name = path.split("/").pop();
@@ -2247,23 +2252,40 @@
     clearLog();
     var t0 = startedAt || performance.now();
     try {
-      var py = await ensureRuntime();
+      var inst = await ensureRuntime();
       stage("preparing files");
-      var mounted = mountFiles(py, files);
-      line("mounted " + mounted.kept + " files (" + (mounted.bytes / 1024).toFixed(0) + " KB)" + (mounted.skipped ? ", skipped " + mounted.skipped : ""), "l-dim");
-      if (!mounted.kept) throw new Error("no files to scan (all skipped or empty)");
+      var packed = buildWasmPayload(el.repo.value || "repository", files);
+      line("prepared " + packed.kept + " files (" + (packed.bytes / 1024).toFixed(0) + " KB)" + (packed.skipped ? ", skipped " + packed.skipped : ""), "l-dim");
+      if (!packed.kept) throw new Error("no files to scan (all skipped or empty)");
 
       stage("scanning");
       reset("busy");
-      line("running scan_project \u2026", "l-dim");
+      line("running MoonBit WASM analyzer \u2026", "l-dim");
       var scanStart = performance.now();
-      var result = py.runPython(PY_SCAN);
-      var data = JSON.parse(result);
+      var enc = new TextEncoder();
+      var dec = new TextDecoder();
+      var u8 = enc.encode(packed.payload);
+      var exp = inst.exports;
+      exp.alloc_buf(u8.length);
+      for (var bi = 0; bi < u8.length; bi++) exp.write_byte(bi, u8[bi]);
+      var outLen = exp.run_analyze();
+      var outBytes = new Uint8Array(outLen);
+      for (var oi = 0; oi < outLen; oi++) outBytes[oi] = exp.result_byte(oi);
+      var report = JSON.parse(dec.decode(outBytes));
+      var data = {
+        band: report.summary.band,
+        score: report.summary.overall_score,
+        confidence: report.summary.confidence,
+        findings: (report.findings || []).length,
+        files: report.scan.files_total,
+        lines: report.metrics.total_lines,
+        dims: (report.dimensions || []).map(function (d) { return { id: d.name, grade: d.grade }; })
+      };
       var scanMs = Math.round(performance.now() - scanStart);
       var ms = Math.round(performance.now() - t0);
-      line("scan complete in " + scanMs + " ms" + (ms > scanMs + 500 ? " (" + ms + " ms including download and runtime)" : ""), "l-ok");
+      line("scan complete in " + scanMs + " ms" + (ms > scanMs + 500 ? " (" + ms + " ms total)" : ""), "l-ok");
 
-      var html = py.runPython("_sentinel_html");
+      var html = renderHtmlReport(report);
       var blob = new Blob([html], { type: "text/html" });
       var url = URL.createObjectURL(blob);
 
@@ -2457,7 +2479,7 @@
     fromZip: filesFromZip,
     fromRepo: filesFromRepo,
     fromFiles: filesFromFileList,
-    version: PYODIDE_VERSION
+    version: WASM_VERSION
   };
 })();
 </script>
